@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local WebRTC Meeting</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --success: #10b981;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+
+    .status-badge {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: #334155;
+      color: var(--text-muted);
+    }
+    .status-badge.connected {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .room-setup {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    button.btn-danger {
+      background: var(--danger);
+    }
+    button.btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+    button.btn-active {
+      background: #475569;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      overflow: hidden;
+      height: calc(100vh - 130px);
+    }
+
+    .meeting-area {
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    .video-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      aspect-ratio: 16 / 9;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-card video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .video-card.remote video {
+      transform: none;
+    }
+
+    .video-label {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(0, 0, 0, 0.65);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+
+    .controls-bar {
+      height: 64px;
+      background: var(--card-bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .chat-panel {
+      background: var(--card-bg);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-msg {
+      padding: 8px 12px;
+      border-radius: 8px;
+      max-width: 85%;
+      font-size: 0.9rem;
+      word-break: break-word;
+    }
+    .chat-msg.sent {
+      background: var(--primary);
+      align-self: flex-end;
+    }
+    .chat-msg.received {
+      background: #334155;
+      align-self: flex-start;
+    }
+    .chat-msg.system {
+      background: transparent;
+      color: var(--text-muted);
+      align-self: center;
+      font-size: 0.8rem;
+    }
+
+    .chat-input-row {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    .chat-input-row input {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+      <span>WebRTC Video Call</span>
+    </div>
+    <div class="room-setup">
+      <input type="text" id="roomInput" value="general" placeholder="Room ID" />
+      <button id="joinBtn">Join Room</button>
+      <span class="status-badge" id="statusBadge">Disconnected</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="meeting-area">
+      <div class="video-grid" id="videoGrid">
+        <div class="video-card">
+          <video id="localVideo" autoplay playsinline muted></video>
+          <span class="video-label">You (Local)</span>
+        </div>
+        <div class="video-card remote">
+          <video id="remoteVideo" autoplay playsinline></video>
+          <span class="video-label" id="remoteLabel">Peer (Waiting...)</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="chat-panel">
+      <div class="chat-header">P2P DataChannel Chat</div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg system">Join room and connect to chat.</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Type a message..." disabled />
+        <button id="sendChatBtn" disabled>Send</button>
+      </div>
+    </aside>
+  </main>
+
+  <div class="controls-bar">
+    <button id="micToggleBtn">Mute Mic</button>
+    <button id="camToggleBtn">Stop Camera</button>
+    <button id="screenShareBtn">Share Screen</button>
+    <button id="leaveBtn" class="btn-danger" disabled>Leave Room</button>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
